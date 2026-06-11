@@ -188,7 +188,7 @@
   <div class="global-filter">
     <label for="series-filter">產品系列</label>
     <select id="series-filter"><option value="">全部產品系列</option></select>
-    <span class="filter-hint">篩選後，下方所有數字與圖表都只計算所選系列</span>
+    <span class="filter-hint">「全部」僅計入有目標的產品；選定單一系列可查看該系列全部業績（含無目標）</span>
   </div>
 
   <section class="cards" id="summary-cards"></section>
@@ -262,9 +262,12 @@
   };
 
   // ---- 依產品系列篩選彙總每人數據 ----
+  // 總覽（未選系列）時排除無目標的產品項目，使達成率分子分母口徑一致；
+  // 選定單一系列時則完整顯示該系列（含無目標者）
   function aggregate(series) {
     return data.salespeople.map(p => {
-      const prods = series ? p.products.filter(x => x.series === series) : p.products;
+      const prods = series ? p.products.filter(x => x.series === series)
+                           : p.products.filter(x => x.yearTarget > 0);
       const monthly = MONTH_LABELS.map((_, i) =>
         i < monthsFilled ? prods.reduce((s, x) => s + (x.monthly[i] || 0), 0) : null);
       const yearTarget = prods.reduce((s, x) => s + x.yearTarget, 0);
@@ -292,7 +295,8 @@
   }));
   Object.keys(seriesTotals).sort((a, b) => seriesTotals[b] - seriesTotals[a]).forEach(s => {
     const opt = document.createElement("option");
-    opt.value = s; opt.textContent = s;
+    opt.value = s;
+    opt.textContent = seriesTotals[s] > 0 ? s : s + "（無目標）";
     seriesFilter.appendChild(opt);
   });
 
@@ -329,7 +333,7 @@
       <div class="card">
         <div class="label">累計業績（1–${monthsFilled} 月）</div>
         <div class="value">${fmtMoney(teamAchieved)}</div>
-        <div class="sub">月平均 ${fmtMoney(teamAchieved / Math.max(monthsFilled, 1))}</div>
+        <div class="sub">月平均 ${fmtMoney(teamAchieved / Math.max(monthsFilled, 1))}${seriesFilter.value ? "" : "・不含無目標產品"}</div>
       </div>
       <div class="card">
         <div class="label">年度達成率</div>
