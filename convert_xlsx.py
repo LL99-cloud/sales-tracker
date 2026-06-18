@@ -1,12 +1,20 @@
 # 從業績總表 Excel 產生 data.js（含產品系列明細）
 # 用法：python convert_xlsx.py "G:\My Drive\業績\2026\新業代業績總表(含target)_20260528 (忠季).xlsx"
-import sys, json
+import sys, json, re, os, datetime
 import pandas as pd
 
 path = sys.argv[1]
 DIVS = ["Div1", "Div2", "Div3"]
-YEAR = "2026"
-UPDATED = "2026-05-28"  # 資料截止日（取自檔名）
+
+# 年度與資料截止日：自動從檔名的 8 位數日期抓取（例：..._20260528... → 2026 / 2026-05-28）
+_m = re.findall(r"(20\d{6})", os.path.basename(path))
+if _m:
+    _d = _m[-1]
+    YEAR = _d[0:4]
+    UPDATED = f"{_d[0:4]}-{_d[4:6]}-{_d[6:8]}"
+else:
+    YEAR = str(datetime.date.today().year)
+    UPDATED = datetime.date.today().isoformat()
 
 df = pd.read_excel(path, sheet_name="業績 DATA", dtype={"年": str, "月": str})
 d = df[(df["年"] == YEAR) & (df["處別"].isin(DIVS))].copy()
